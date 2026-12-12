@@ -134,8 +134,27 @@ Tips:
 | Follow sm8850-common: drop DSP modules it now ships, enable the FusionLight `sensors.oplus` plugin | In testing |
 | Ship blobs infiniti has and macan was missing: camera OEM layer (GCam digital zoom applied twice, reported by alonl), Dolby Vision service, HDR LUT, FusionLight profile | In testing |
 | Set the panel seed for each color mode (as chandu078 did for infiniti) | Planned |
+| Widevine provisioning 4.0 prop for non-CN variants (decommonized in sm8850-common, infiniti `b0c62bc`) | Planned |
+| Regional key attestation props (`ro.product.*_for_attestation`, infiniti `8d61df1`) | Planned |
+| Relocate `media_codecs_dolby_vision.xml` to vendor so it is loaded (infiniti `b037b15`) | Planned |
+| eSIM switcher: use the subsys_radio compat interface like the common tree (infiniti `8853588`) | Planned |
+| Brightness: replace the generic linear 2-800 nits map with the stock P_7 curve (AA607 has the same levels as infiniti's AA601: max 4094, normal max 3515, default 1638), so default brightness 0.3999 and HBM transition 0.8585; raise the 0.1% low-light darkening threshold (suspected cause of the periodic flicker); brighter doze level (infiniti `7c2a59f`, `3dc4e0f`) | Planned |
+| `displayconfig.xml` density mapping says 560 at 1272x2800 but the build uses 540: use 540 and 458 for 1080x2376 | Planned |
+| `sdm_display_resolution_extn.xml` in vendor for the OSS HWC (infiniti `fdacbba`) | Planned |
+| Allow Wi-Fi scans in ULL mode for Android Auto and Nearby Share (infiniti `ccd6738`) | Planned |
+| Aperture logical zoom presets (infiniti `8169b82`) | Planned |
+| High touch polling rate: the common tree uses REPORT_RATE_NODE but macan keeps the default value 1; find the 15R value (infiniti uses 14 for 320 Hz, `0f1a45e`) | Planned |
+| Drop `DISABLE_DEPS` from `camx.provider-impl.so` and `offlinecamera-service-impl.so` with proper fixups, like infiniti | Planned |
+| Update the blob source header (still says CPH2767 16.0.10.500) and the build fingerprint (CPH2767IN, older OOS 16) to the CPH2769 16.0.10.600 firmware actually used | Planned |
+| Offline camera HAL manifest version (infiniti `5ce28e5`) | Planned |
+| Recovery: QTI minui backend and xxhdpi density (infiniti `3971f92`, `3aafdb0`) | Low priority |
+| Status bar, cutout and rounded corners from stock (infiniti `fa45b88`, `122174c`, `49f3fce`, `d929c5c`) | Low priority |
+| `power_profile.xml` lists CPU frequencies above what the 15R reaches | Low priority |
+| VoLTE / VoWiFi (IMS) registration | To test |
+| `mixer_paths.xml` location for the OSS audio HAL (infiniti `ef765e1`) and `dcp.img` firmware (infiniti `815aa3b`) | To check |
+| zram: try lz4 instead of the kernel default lzo-rle (would be a sm8850-common change) | Low priority |
 | Screen flicker | Investigating |
-| Light sensor props and NFC overlay: compare with stock | Planned |
+| Light sensor props (infiniti `3548caf`) and NFC overlay (infiniti `a802f0b`): compare with stock | Planned |
 | Audio spatializer (`libOplusSpatializerAidl`, `liboplus_audiox`, `odm/etc/spatializer`): needs a blob patch and audio config changes like infiniti | Later |
 | Camera libs infiniti ships (`libdscaalgo`, `libPDParamParser`, `aiboost` SR): add only if the camera needs them | Later |
 | Open source Awinic haptics (clean driver + QTI vibrator HAL, as proposed for volkswagen) | Waiting for upstream |
