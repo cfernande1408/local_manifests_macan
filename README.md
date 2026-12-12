@@ -31,12 +31,22 @@ Device tree ([`lineage-24.0-oss`](https://github.com/cfernande1408/android_devic
 | `macan: Raise SurfaceFlinger idle timer` | 80 → 500 ms. Fixes screen flicker while typing (60/120 Hz switching). |
 | `macan: Reboot on kernel panic` | `qcom_dload_mode.download_mode=0`: reboot instead of hanging in crash dump mode. |
 | `macan: Drop SenseTime lib from Live Photo blobs` | Match infiniti. |
-| `macan: Don't auto-upgrade hotspot to bridged` | Match stock. Fixes intermittent hotspot drops. Also proposed for the common tree: [510001](https://review.lineageos.org/c/LineageOS/android_device_oneplus_sm8850-common/+/510001). |
+| `macan: Don't auto-upgrade hotspot to bridged` | Match stock. Only applies when restoring a hotspot backup, so it does not fix the intermittent hotspot (see Known issues). |
 | `macan: Ship face unlock TA firmware` | Without the `uff_face` trusted app the face HAL never starts. Match infiniti. |
+| `macan: Enable vibration intensity levels` | Three intensity levels in Settings, like stock. |
+| `macan: Ship haptics RAM firmware` | Waveforms the Awinic driver loads into the haptics chip at boot. |
+| `macan: Enable ELF checks for camera provider` | Drop `DISABLE_DEPS` so missing camera libraries fail the build instead of the boot. |
 
-Pending in Gerrit (factory Wi-Fi MAC):
-[509163](https://review.lineageos.org/c/LineageOS/android_kernel_oneplus_sm8850-modules/+/509163),
-[509164](https://review.lineageos.org/c/LineageOS/android_kernel_oneplus_sm8850-modules/+/509164).
+### Changes pending in Gerrit
+
+Picked by [`scripts/picks.sh`](scripts/picks.sh) until they are merged:
+
+| Change | Repo | Why |
+|---|---|---|
+| [509163](https://review.lineageos.org/c/LineageOS/android_kernel_oneplus_sm8850-modules/+/509163), [509164](https://review.lineageos.org/c/LineageOS/android_kernel_oneplus_sm8850-modules/+/509164) | sm8850-modules | Factory Wi-Fi MAC. icnss2 ports of LuK1337's cnss2 fixes. |
+| [518815](https://review.lineageos.org/c/LineageOS/android_kernel_oneplus_sm8850-devicetrees/+/518815) | sm8850-devicetrees | Include smem-mailbox in alor. Fixes kernel panics on Wi-Fi reconnect with the screen off. Found by hekomat. |
+| [518814](https://review.lineageos.org/c/LineageOS/android_lineage-sdk/+/518814) | lineage-sdk | Catch UnsupportedOperationException from LiveDisplay HAL calls instead of crashing. |
+| [507927](https://review.lineageos.org/c/LineageOS/android_kernel_oneplus_sm8850-devicetrees/+/507927) | sm8850-devicetrees | ramoops console, for logs after a kernel panic. Abandoned upstream, debug aid only. |
 
 ## Build
 
@@ -65,8 +75,7 @@ cd -
 ### Pending changes
 
 ```bash
-source build/envsetup.sh
-repopick -t icnss2-dms-mac
+bash .repo/local_manifests/scripts/picks.sh
 ```
 
 ### Compile
@@ -108,10 +117,38 @@ Tips:
 - Updating between builds signed with the same keys needs no data wipe:
   sideload the ROM, reboot to recovery, sideload GApps again, reboot.
 
+## Known issues
+
+- Screen flickers every few seconds on some screens. Not caused by
+  brightness changes; refresh rate switching is the next suspect.
+- Color modes (Natural/Pro/Saturated) don't set the panel color effect
+  (`/sys/kernel/oplus_display/seed` stays at 0).
+- Hotspot can be intermittent.
+
+## TODO
+
+| Item | Status |
+|---|---|
+| Stock vibrator HAL instead of the RichTap HAL with the OnePlus 12 `aac_richtap.config` | In testing |
+| Generate `thermal-engine.conf` and `charger_cool_down.conf` from stock policies | In testing |
+| Follow sm8850-common: drop DSP modules it now ships, enable the FusionLight `sensors.oplus` plugin | In testing |
+| Ship blobs infiniti has and macan was missing: camera OEM layer (GCam digital zoom applied twice, reported by alonl), Dolby Vision service, HDR LUT, FusionLight profile | In testing |
+| Set the panel seed for each color mode (as chandu078 did for infiniti) | Planned |
+| Screen flicker | Investigating |
+| Light sensor props and NFC overlay: compare with stock | Planned |
+| Audio spatializer (`libOplusSpatializerAidl`, `liboplus_audiox`, `odm/etc/spatializer`): needs a blob patch and audio config changes like infiniti | Later |
+| Camera libs infiniti ships (`libdscaalgo`, `libPDParamParser`, `aiboost` SR): add only if the camera needs them | Later |
+| Open source Awinic haptics (clean driver + QTI vibrator HAL, as proposed for volkswagen) | Waiting for upstream |
+| `xbl_ramdump` reserved memory at the stock address | Low priority |
+
 ## Credits
 
 - [chandu078](https://github.com/chandu078) and the OnePlus SM8850 maintainers
   for the device trees and the LineageOS kernel work
+- [LuK1337](https://github.com/LuK1337) for the cnss2 MAC fixes ported to
+  icnss2
+- hekomat (XDA) for finding and testing the smem-mailbox fix
+- alonl (XDA) for tracking down the missing camera OEM layer
 - [LineageOS](https://lineageos.org)
 - [TheMuppets](https://github.com/TheMuppets) for the common vendor blobs
 - OnePlus for the [kernel sources](https://github.com/OnePlusOSS)

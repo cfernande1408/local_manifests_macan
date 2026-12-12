@@ -2,6 +2,7 @@
 # Run from the top of the tree after repo sync
 set -e
 source build/envsetup.sh
-# sm8850-devicetrees: ramoops console, smem-mailbox
-# sm8850-modules: WLAN MAC from DMS
-repopick 507927 518815 509163 509164
+# sm8850-devicetrees: ramoops console (abandoned, debug aid), smem-mailbox
+# sm8850-modules: factory Wi-Fi MAC from DMS
+# lineage-sdk: catch unsupported LiveDisplay HAL calls
+repopick 507927 518815 509163 509164 518814
