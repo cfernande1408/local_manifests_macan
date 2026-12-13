@@ -148,6 +148,9 @@ Tips:
 | Report the sm8850-common touch HAL and `libsensinghubapi.so` crashes on macan, and drop the `-macan` copies once common works | Planned |
 | Test GCam 2x zoom, all lenses in Aperture, face detection focus and AOD on the current build | To test |
 | Vibrator HAL SELinux denial: `search` on `block_device` | To check |
+| Random reboot: rotating the screen while pulling down the shade (blurred, then green screen, then reboot). No kernel log kept; reproduce with the ramoops console picked | Investigating |
+| LHDCv5: AOSP encoder and the QTI Bluetooth HAL path are there, needs a test with LHDC headphones | To test |
+| Try the sm8850-common touch HAL again now that sm8850-modules has the HBP5 report interface | To test |
 | Check whether the camera blobs need the `libtinyxml2-v36` fixups on macan (the camera worked without them) | To check |
 | `CameraHWConfiguration`: test with face detection (`fdSupport`) enabled | Low priority |
 | Set the panel seed for each color mode (as chandu078 did for infiniti) | Planned |
