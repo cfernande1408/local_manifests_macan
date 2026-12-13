@@ -36,6 +36,24 @@ Device tree ([`lineage-24.0-oss`](https://github.com/cfernande1408/android_devic
 | `macan: Enable vibration intensity levels` | Three intensity levels in Settings, like stock. |
 | `macan: Ship haptics RAM firmware` | Waveforms the Awinic driver loads into the haptics chip at boot. |
 | `macan: Enable ELF checks for camera provider` | Drop `DISABLE_DEPS` so missing camera libraries fail the build instead of the boot. |
+| `macan: Switch to stock vibrator HAL` | Use the stock Oplus vibrator HAL instead of the RichTap HAL with the OnePlus 12 `aac_richtap.config`. |
+| `macan: Generate thermal-engine.conf from stock` | Generate `thermal-engine.conf` and `charger_cool_down.conf` from the stock policies with the `hardware/oplus` helper. Without them shell temperature never throttles CPU, GPU or charging. |
+| `macan: Drop DSP modules shipped by common` | sm8850-common ships them now; the duplicates break the build. |
+| `macan: Enable fusionlight sensors.oplus plugin` | Ambient light through the Oplus FusionLight sensor, like stock. |
+| `macan: Ship camera OEM layer` | Without it GCam applies the digital zoom twice. Found by alonl. |
+| `macan: Ship Dolby Vision service` | Dolby Vision service from stock, like infiniti. |
+| `macan: Ship HDR tone mapping LUT` | BT.2020 to sRGB LUT for HDR content. |
+| `macan: Ship FusionLight profile` | Profile the FusionLight sensor loads. |
+| `macan: Set missing sensors props` | Stock FusionLight props (`high_pwm_rgb` and others). Fixes the auto-brightness oscillation that made the screen flicker in dim light. |
+| `macan: Fix display density mapping` | 540 at 1272x2800 and 458 at 1080x2376, matching the build. |
+| `macan: Configure auto brightness from stock` | Stock P_7 brightness curve (2–784 nits), default 0.40, HBM transition at 0.8585, lux levels and darkening thresholds like infiniti. |
+| `macan: Ship own touch HAL` | Workaround. The touch HAL in sm8850-common (from COS 11.C.80) crashes on macan and causes a boot loop. Ship the CPH2769 one as `-macan`, patched to `libtinyxml2-v36`. |
+| `macan: Patch camera blobs to libtinyxml2-v36` | Same fixups as infiniti. |
+| `macan: Ship own sensing hub API for camera` | Workaround. With the `libsensinghubapi.so` in sm8850-common (from COS 11.C.80) the camera crashes in OIS setup. Ship the CPH2769 one as `libsensinghubapi-macan.so`. |
+
+The panel dimming (DC above 25% brightness, high frequency PWM below) is
+the same as stock: the AA607 panel commands in the LineageOS devicetree
+match the stock ones.
 
 ### Changes pending in Gerrit
 
@@ -119,8 +137,6 @@ Tips:
 
 ## Known issues
 
-- Screen flickers every few seconds on some screens. Not caused by
-  brightness changes; refresh rate switching is the next suspect.
 - Color modes (Natural/Pro/Saturated) don't set the panel color effect
   (`/sys/kernel/oplus_display/seed` stays at 0).
 - Hotspot can be intermittent.
@@ -129,17 +145,17 @@ Tips:
 
 | Item | Status |
 |---|---|
-| Stock vibrator HAL instead of the RichTap HAL with the OnePlus 12 `aac_richtap.config` | In testing |
-| Generate `thermal-engine.conf` and `charger_cool_down.conf` from stock policies | In testing |
-| Follow sm8850-common: drop DSP modules it now ships, enable the FusionLight `sensors.oplus` plugin | In testing |
-| Ship blobs infiniti has and macan was missing: camera OEM layer (GCam digital zoom applied twice, reported by alonl), Dolby Vision service, HDR LUT, FusionLight profile | In testing |
+| Report the sm8850-common touch HAL and `libsensinghubapi.so` crashes on macan, and drop the `-macan` copies once common works | Planned |
+| Test GCam 2x zoom, all lenses in Aperture, face detection focus and AOD on the current build | To test |
+| Vibrator HAL SELinux denial: `search` on `block_device` | To check |
+| Check whether the camera blobs need the `libtinyxml2-v36` fixups on macan (the camera worked without them) | To check |
+| `CameraHWConfiguration`: test with face detection (`fdSupport`) enabled | Low priority |
 | Set the panel seed for each color mode (as chandu078 did for infiniti) | Planned |
 | Widevine provisioning 4.0 prop for non-CN variants (decommonized in sm8850-common, infiniti `b0c62bc`) | Planned |
 | Regional key attestation props (`ro.product.*_for_attestation`, infiniti `8d61df1`) | Planned |
 | Relocate `media_codecs_dolby_vision.xml` to vendor so it is loaded (infiniti `b037b15`) | Planned |
 | eSIM switcher: use the subsys_radio compat interface like the common tree (infiniti `8853588`) | Planned |
-| Brightness: replace the generic linear 2-800 nits map with the stock P_7 curve (AA607 has the same levels as infiniti's AA601: max 4094, normal max 3515, default 1638), so default brightness 0.3999 and HBM transition 0.8585; raise the 0.1% low-light darkening threshold (suspected cause of the periodic flicker); brighter doze level (infiniti `7c2a59f`, `3dc4e0f`) | Planned |
-| `displayconfig.xml` density mapping says 560 at 1272x2800 but the build uses 540: use 540 and 458 for 1080x2376 | Planned |
+| Brighter doze level (infiniti `3dc4e0f`) | Planned |
 | `sdm_display_resolution_extn.xml` in vendor for the OSS HWC (infiniti `fdacbba`) | Planned |
 | Allow Wi-Fi scans in ULL mode for Android Auto and Nearby Share (infiniti `ccd6738`) | Planned |
 | Aperture logical zoom presets (infiniti `8169b82`) | Planned |
@@ -147,14 +163,13 @@ Tips:
 | Drop `DISABLE_DEPS` from `camx.provider-impl.so` and `offlinecamera-service-impl.so` with proper fixups, like infiniti | Planned |
 | Update the blob source header (still says CPH2767 16.0.10.500) and the build fingerprint (CPH2767IN, older OOS 16) to the CPH2769 16.0.10.600 firmware actually used | Planned |
 | Offline camera HAL manifest version (infiniti `5ce28e5`) | Planned |
+| NFC overlay (infiniti `a802f0b`): compare with stock | Planned |
 | Recovery: QTI minui backend and xxhdpi density (infiniti `3971f92`, `3aafdb0`) | Low priority |
 | Status bar, cutout and rounded corners from stock (infiniti `fa45b88`, `122174c`, `49f3fce`, `d929c5c`) | Low priority |
 | `power_profile.xml` lists CPU frequencies above what the 15R reaches | Low priority |
 | VoLTE / VoWiFi (IMS) registration | To test |
 | `mixer_paths.xml` location for the OSS audio HAL (infiniti `ef765e1`) and `dcp.img` firmware (infiniti `815aa3b`) | To check |
 | zram: try lz4 instead of the kernel default lzo-rle (would be a sm8850-common change) | Low priority |
-| Screen flicker | Investigating |
-| Light sensor props (infiniti `3548caf`) and NFC overlay (infiniti `a802f0b`): compare with stock | Planned |
 | Audio spatializer (`libOplusSpatializerAidl`, `liboplus_audiox`, `odm/etc/spatializer`): needs a blob patch and audio config changes like infiniti | Later |
 | Camera libs infiniti ships (`libdscaalgo`, `libPDParamParser`, `aiboost` SR): add only if the camera needs them | Later |
 | Open source Awinic haptics (clean driver + QTI vibrator HAL, as proposed for volkswagen) | Waiting for upstream |
