@@ -50,6 +50,7 @@ Device tree ([`lineage-24.0-oss`](https://github.com/cfernande1408/android_devic
 | `macan: Ship own touch HAL` | Workaround. The touch HAL in sm8850-common (from COS 11.C.80) crashes on macan and causes a boot loop. Ship the CPH2769 one as `-macan`, patched to `libtinyxml2-v36`. |
 | `macan: Patch camera blobs to libtinyxml2-v36` | Same fixups as infiniti. |
 | `macan: Ship own sensing hub API for camera` | Workaround. With the `libsensinghubapi.so` in sm8850-common (from COS 11.C.80) the camera crashes in OIS setup. Ship the CPH2769 one as `libsensinghubapi-macan.so`. |
+| `macan: Drop own touch HAL` | The sm8850-common touch HAL works on macan now that sm8850-modules has the HBP5 report interface, so the own copy is gone. |
 
 The panel dimming (DC above 25% brightness, high frequency PWM below) is
 the same as stock: the AA607 panel commands in the LineageOS devicetree
@@ -89,6 +90,10 @@ cd device/oneplus/macan
 ./extract-files.py /path/to/CPH2769_16.0.10.600_EX01.zip --only-target
 cd -
 ```
+
+The OTA images don't fit in a RAM-backed `/tmp` (the default on Debian 13).
+If extraction fails with an erofs I/O error, point `TMPDIR` to a folder on
+disk, for example `TMPDIR=~/android/tmp ./extract-files.py ...`.
 
 ### Pending changes
 
@@ -145,12 +150,11 @@ Tips:
 
 | Item | Status |
 |---|---|
-| Report the sm8850-common touch HAL and `libsensinghubapi.so` crashes on macan, and drop the `-macan` copies once common works | Planned |
+| Report the sm8850-common `libsensinghubapi.so` camera crash on macan, and drop the `-macan` copy once common works | Planned |
 | Test GCam 2x zoom, all lenses in Aperture, face detection focus and AOD on the current build | To test |
 | Vibrator HAL SELinux denial: `search` on `block_device` | To check |
 | Random reboot: rotating the screen while pulling down the shade (blurred, then green screen, then reboot). No kernel log kept; reproduce with the ramoops console picked | Investigating |
 | LHDCv5: AOSP encoder and the QTI Bluetooth HAL path are there, needs a test with LHDC headphones | To test |
-| Try the sm8850-common touch HAL again now that sm8850-modules has the HBP5 report interface | To test |
 | Check whether the camera blobs need the `libtinyxml2-v36` fixups on macan (the camera worked without them) | To check |
 | `CameraHWConfiguration`: test with face detection (`fdSupport`) enabled | Low priority |
 | Set the panel seed for each color mode (as chandu078 did for infiniti) | Planned |
