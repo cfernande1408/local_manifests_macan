@@ -1,0 +1,70 @@
+From 4b20ccc35ab82df512254537e6f6e46087e9b69c Mon Sep 17 00:00:00 2001
+From: dlearin <cfernande1408@gmail.com>
+Date: Thu, 17 Dec 2026 16:12:37 +0100
+Subject: [PATCH] sensors: fusionlight: Wait for the sensor feature HAL
+
+ISensorFeature is a lazy HAL: init starts it during boot and it exits
+as soon as it has no clients. checkService doesn't start it again, so
+when FusionLight initializes while it isn't registered (sensors HAL
+restart, boot ordering) it keeps unit calibration for good:
+
+  ISensorFeature is unavailable; using unit FusionLight calibration
+
+With unit leakage calibration the computed lux drops as the backlight
+rises, which makes auto brightness loop in dim light.
+
+Use waitForService when the HAL is declared, so servicemanager starts
+it on demand.
+---
+ sensors/fusionlight/FusionLightUtils.cpp |  4 ++--
+ sensors/fusionlight/FusionLightUtils.h   | 12 ++++++++++++
+ 2 files changed, 14 insertions(+), 2 deletions(-)
+
+diff --git a/sensors/fusionlight/FusionLightUtils.cpp b/sensors/fusionlight/FusionLightUtils.cpp
+index db79e85..4f15bdc 100644
+--- a/sensors/fusionlight/FusionLightUtils.cpp
++++ b/sensors/fusionlight/FusionLightUtils.cpp
+@@ -807,7 +807,7 @@ std::optional<FusionConfig> LoadConfig(const std::string& sensor_name) {
+ 
+ std::vector<Channels> LoadCalibration(const FusionConfig& config) {
+     std::vector<Channels> calibration(config.leakage_golden.size(), Channels::Ones());
+-    const auto service = GetService<ISensorFeature>();
++    const auto service = WaitForDeclaredService<ISensorFeature>();
+     if (service == nullptr) {
+         LOG(WARNING) << "ISensorFeature is unavailable; using unit FusionLight calibration";
+         return calibration;
+@@ -860,7 +860,7 @@ std::vector<Channels> LoadCalibration(const FusionConfig& config) {
+ 
+ std::vector<ViewCalibration> LoadViewCalibration(const FusionConfig& config) {
+     std::vector<ViewCalibration> calibration(config.segments.size(), ViewCalibration::Ones());
+-    const auto service = GetService<ISensorFeature>();
++    const auto service = WaitForDeclaredService<ISensorFeature>();
+     if (service == nullptr) {
+         LOG(WARNING) << "ISensorFeature is unavailable; using unit FusionLight calibration";
+         return calibration;
+diff --git a/sensors/fusionlight/FusionLightUtils.h b/sensors/fusionlight/FusionLightUtils.h
+index ec2698a..5fd4728 100644
+--- a/sensors/fusionlight/FusionLightUtils.h
++++ b/sensors/fusionlight/FusionLightUtils.h
+@@ -104,6 +104,18 @@ std::shared_ptr<Interface> GetService() {
+     return binder.get() == nullptr ? nullptr : Interface::fromBinder(binder);
+ }
+ 
++// For lazy HALs, which exit when they have no clients and are only
++// started again by servicemanager on request.
++template <typename Interface>
++std::shared_ptr<Interface> WaitForDeclaredService() {
++    const std::string instance = std::string(Interface::descriptor) + "/default";
++    if (!AServiceManager_isDeclared(instance.c_str())) {
++        return nullptr;
++    }
++    ndk::SpAIBinder binder(AServiceManager_waitForService(instance.c_str()));
++    return binder.get() == nullptr ? nullptr : Interface::fromBinder(binder);
++}
++
+ }  // namespace fusionlight
+ }  // namespace implementation
+ }  // namespace subhal
+-- 
+2.43.0
+
