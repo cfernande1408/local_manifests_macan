@@ -51,6 +51,26 @@ Device tree ([`lineage-24.0-oss`](https://github.com/cfernande1408/android_devic
 | `macan: Patch camera blobs to libtinyxml2-v36` | Same fixups as infiniti. |
 | `macan: Ship own sensing hub API for camera` | Workaround. With the `libsensinghubapi.so` in sm8850-common (from COS 11.C.80) the camera crashes in OIS setup. Ship the CPH2769 one as `libsensinghubapi-macan.so`. |
 | `macan: Drop own touch HAL` | The sm8850-common touch HAL works on macan now that sm8850-modules has the HBP5 report interface, so the own copy is gone. |
+| `macan: Allow vibrator HAL to read calibration` | The stock vibrator HAL reads the F0 calibration from `oplusreserve1`. Fixes the SELinux denial. |
+| `macan: Enable WV provisioning 4.0` | From LuK1337. Widevine provisioning 4.0 on non-CN variants, like infiniti. |
+| `macan: Set regional key attestation properties` | From chandu078. Model and product name for key attestation per region (EU, IN, ROW). |
+| `macan: Relocate media_codecs_dolby_vision.xml to vendor` | From Jis G Jacob. The file is only loaded from vendor. |
+| `macan: Enable wlan scan request in ULL mode` | From Yue Sun. Wi-Fi scans in ultra low latency mode, for Android Auto and Nearby Share. |
+| `macan: Enable subsystem restart` | `persist.vendor.ssr.restart_level=ALL_ENABLE`: a DSP crash restarts the subsystem instead of rebooting the phone. |
+| `macan: Switch to CPH2769 16.0.10.600 as base` | Model, fingerprint and blob headers from the EU firmware actually used, instead of CPH2767IN. |
+| `macan: Update from COS 17.0.1.200` | Blobs, firmware and fingerprint from CPH2769 17.0.1.200 (Android 17). Matches the audio stack sm8850-common uses and fixes the ADSP crash with "Hey Google" (green screen and reboot, or no speaker sound). |
+| `macan: Add dcp partition image` | From LuK1337. The `dcp` firmware was missing from the list. |
+| `macan: Drop own sensing hub API` | The `libsensinghubapi.so` in CPH2769 17.0.1.200 is identical to the sm8850-common one, so the `-macan` copy is gone. |
+| `macan: Set the panel color effect for each color mode` | From chandu078. Stock SurfaceFlinger sends a panel loading effect (seed) with each color mode: 101 Pro, 102 Natural, 100 (off) Saturated. The AA607 panel has the same commands as infiniti's AA601. |
+| `macan: Update NFA_PROPRIETARY_CFG from AndroidOne example config` | From LuK1337. The stock value has 9 bytes and the AIDL v2 NXP HAL drops it unless it has 10, which broke reading bank cards (MIFARE + ISO-DEP). |
+| `macan: Enable pedometer_minute sensors.oplus plugin` | From LuK1337. The step counter undercounted while walking. macan has the `pedometer_minute` sensor. |
+| `macan: Use compat subsys_radio in eSimSwitcher` | From chandu078. Matches the `ISubsysRadio` interface from the common blobs. |
+| `macan: overlay: Drop extra video frame rates` | The overlay forced 120 fps on the back cameras (AE ranges top out at 60, 120 is only reachable in a constrained high speed session) and 60 fps on the front one (tops out at 30). |
+| `macan: Enable camera dependencies` | From chandu078. Drop the last `DISABLE_DEPS` and move the offline camera service to `offlinecamera-V3`: with V2 it mixes two `camera.device` versions with `camx.device-impl`. |
+| `macan: Fix offline camera HAL manifest version` | From chandu078. Advertise v3 to match the service. |
+| `macan: Match CPU speeds in power profile` | Stock lists OnePlus 15 frequencies. Use the real SM8845 tables (24 and 25 with boost) and interpolate the stock current curve. |
+| `macan: Set high touch polling rate value` | The common default (1) does nothing on the S3910 HBP stack: 120 Hz with the setting on or off. Use 14 (320 Hz), found by LuK1337 for infiniti. |
+| `macan: Install mixer paths where MCS looks for them` | The Oplus PAL uses `/odm/etc/mixer_paths.xml`, but libmcs only looks in `/vendor/etc/audio/sku_alor` and failed to init its audio route. |
 
 The panel dimming (DC above 25% brightness, high frequency PWM below) is
 the same as stock: the AA607 panel commands in the LineageOS devicetree
@@ -66,6 +86,27 @@ Picked by [`scripts/picks.sh`](scripts/picks.sh) until they are merged:
 | [518815](https://review.lineageos.org/c/LineageOS/android_kernel_oneplus_sm8850-devicetrees/+/518815) | sm8850-devicetrees | Include smem-mailbox in alor. Fixes kernel panics on Wi-Fi reconnect with the screen off. Found by hekomat. |
 | [518814](https://review.lineageos.org/c/LineageOS/android_lineage-sdk/+/518814) | lineage-sdk | Catch UnsupportedOperationException from LiveDisplay HAL calls instead of crashing. |
 | [507927](https://review.lineageos.org/c/LineageOS/android_kernel_oneplus_sm8850-devicetrees/+/507927) | sm8850-devicetrees | ramoops console, for logs after a kernel panic. Abandoned upstream, debug aid only. |
+| [512479](https://review.lineageos.org/c/LineageOS/android_packages_apps_Aperture/+/512479), [512054](https://review.lineageos.org/c/LineageOS/android_packages_apps_Aperture/+/512054), [512330](https://review.lineageos.org/c/LineageOS/android_packages_apps_Aperture/+/512330) | Aperture | Slow motion video. macan advertises 4K 120 fps and FHD/720p 240 fps in constrained high speed sessions. Testing. |
+
+Local patches in [`patches/`](patches), applied by the same script until
+they are on Gerrit:
+
+| Patch | Repo | Why |
+|---|---|---|
+| `sensors: fusionlight: Wait for the sensor feature HAL` | hardware/oplus | `ISensorFeature` is a lazy HAL that exits without clients, and FusionLight looked it up with `checkService`, so it often ran with unit calibration. |
+
+## Repos
+
+What the build actually uses comes from [`macan.xml`](macan.xml) and
+[`scripts/picks.sh`](scripts/picks.sh):
+
+| Repo | Used | Notes |
+|---|---|---|
+| [cfernande1408/android_device_oneplus_macan](https://github.com/cfernande1408/android_device_oneplus_macan) (`lineage-24.0-oss`) | Yes | Device tree. |
+| LineageOS sm8850-common, hardware/oplus, kernel, devicetrees and modules (`lineage-24.0`) | Yes | Plus the Gerrit picks and local patches listed above. |
+| TheMuppets sm8850-common vendor | Yes | Common blobs. |
+| [cfernande1408/proprietary_vendor_oneplus_macan](https://github.com/cfernande1408/proprietary_vendor_oneplus_macan) | No | Dropped from the manifest in October; macan blobs are extracted from the stock OTA. Outdated. |
+| [cfernande1408/android_kernel_oneplus_sm8850-devicetrees](https://github.com/cfernande1408/android_kernel_oneplus_sm8850-devicetrees) (`lineage-24.0-macan`) | No | Where the ramoops and smem-mailbox fixes were first tested. smem-mailbox now comes from Gerrit 518815; ramoops was dropped. |
 
 ## Build
 
@@ -81,13 +122,13 @@ repo sync -c -j8 --force-sync --no-tags --no-clone-bundle
 
 ### Blobs
 
-Get the full OxygenOS OTA zip for CPH2769, version 16.0.10.600 (EX01), and
+Get the full ColorOS OTA zip for CPH2769, version 17.0.1.200 (EX01), and
 extract only the `macan` blobs (the common ones come from TheMuppets):
 
 ```bash
 sudo apt install erofs-utils
 cd device/oneplus/macan
-./extract-files.py /path/to/CPH2769_16.0.10.600_EX01.zip --only-target
+./extract-files.py /path/to/CPH2769_17.0.1.200_EX01.zip --only-target
 cd -
 ```
 
@@ -135,47 +176,59 @@ Tips:
 
 ## Install notes
 
-- The zip flashes the EU firmware (16.0.10.600), so ROM and firmware always
-  match. The Ace 6T is not supported.
+- The zip flashes the EU firmware (17.0.1.200, Android 17), so ROM and
+  firmware always match. Going back to a build with the Android 16
+  firmware may not be possible. The Ace 6T is not supported.
 - Updating between builds signed with the same keys needs no data wipe:
   sideload the ROM, reboot to recovery, sideload GApps again, reboot.
 
 ## Known issues
 
-- Color modes (Natural/Pro/Saturated) don't set the panel color effect
-  (`/sys/kernel/oplus_display/seed` stays at 0).
 - Hotspot can be intermittent.
+- Auto brightness can go up and down in a loop in dim light when USB is
+  not connected. FusionLight often ran without the factory calibration
+  (see the hardware/oplus patch above), so it subtracted more screen
+  leakage than there is as brightness rises. Testing the fix.
+- Mobile data can drop for a few seconds when switching between 5G SA and
+  LTE.
+- Random reboot (green screen) seen once while rotating the screen with
+  the shade pulled down. Cause unknown.
 
 ## TODO
 
 | Item | Status |
 |---|---|
-| Report the sm8850-common `libsensinghubapi.so` camera crash on macan, and drop the `-macan` copy once common works | Planned |
+| **Test on the build with the new commits**: color mode seed (Pro 101, Natural 102, Saturated 100), bank card over NFC, step count, eSIM switcher, touch rate (~320 Hz with the setting on), no `audio_route: Failed` from MCS, camera (all lenses, GCam 2x zoom, video), offline camera service | To test |
+| FusionLight: check `getSensorCalibrationData returned` at boot and after restarting the sensors HAL, and that auto brightness no longer loops in dim light; then send the hardware/oplus patch to Gerrit and tell LuK1337 | To test |
 | Test GCam 2x zoom, all lenses in Aperture, face detection focus and AOD on the current build | To test |
-| Vibrator HAL SELinux denial: `search` on `block_device` | To check |
-| Random reboot: rotating the screen while pulling down the shade (blurred, then green screen, then reboot). No kernel log kept; reproduce with the ramoops console picked | Investigating |
+| Test the Aperture slow motion chain on macan (Gerrit [512479](https://review.lineageos.org/c/LineageOS/android_packages_apps_Aperture/+/512479), [512054](https://review.lineageos.org/c/LineageOS/android_packages_apps_Aperture/+/512054), [512330](https://review.lineageos.org/c/LineageOS/android_packages_apps_Aperture/+/512330)): 4K 120 fps and FHD/720p 240 fps, plus regular photo, video and lens switching, then report on Gerrit | To test |
+| eSIM: check whether the eUICC supports multiple enabled profiles before declaring `android.hardware.telephony.euicc.mep` | To check |
+| Audio: `mcs_defs_alor_mtp_wcd9378.xml` missing for MCS, and the stock `resourcemanager.xml` sets an invalid `native_audio_mode` | Low priority |
+| Audio: USB bit-perfect output. The AOSP USB policy sm8850-common ships has no `AUDIO_OUTPUT_FLAG_BIT_PERFECT` mix port, while PAL supports `bit_perfect`. Check with a USB DAC, would be a sm8850-common change | To check |
+| Audio: aptX Adaptive. The QTI offload list has `aptxadaptiver2`, but `persist.bluetooth.a2dp_offload.cap` (the one the AOSP stack reads) only has `sbc-aac-aptx-aptxhd-ldac`. Test with aptX Adaptive headphones and check codec extensibility | To check |
+| Audio: the TFA98xx amps always use container profile 0; check whether stock switches profiles per use case (calls, ringtone) in `mixer_paths.xml` | To check |
+| Audio: `ACDB: No calibration found` for some subgraphs on playback | To check |
+| Display: HBM is limited to 5 minutes every 30 (Pixel timing inherited from the OnePlus 12). Use a thermal limit instead (`timeMaxSecs` 0, `thermalStatusLimit`, like other LineageOS trees); same for infiniti on Gerrit | Planned |
+| Display: no `sdrHdrRatioMap`, so HDR content and Ultra HDR photos get no brightness headroom. Needs the real panel peak; also check the brightness map tops at ~784 nits | To check |
+| Display: confirm the 144 and 165 Hz modes are exposed and the peak refresh rate selector offers them | To check |
+| Camera: `ro.camerax.extensions.enabled=true` with no extensions provider shipped (sm8850-common) | Low priority |
+| Camera: check 10-bit HDR video, RAW and video stabilization capabilities | To check |
+| Battery: check cycle count and battery health show up (the driver exposes `cycle_count`, `charge_full`, `charge_full_design`) and measure overnight idle drain and wakeups | To check |
+| Modem: capture `logcat -b radio` when data drops between 5G SA and LTE | To check |
+| Modem: check VoNR, VoLTE and VoWiFi availability and IMS registration | To test |
+| GPS: check dual frequency (L5/E5), XTRA downloads and time to first fix | To check |
+| Gerrit: propose `persist.vendor.ssr.restart_level=ALL_ENABLE` for sm8850-common (ask LuK1337 first) | Planned |
+| XDA: send the ColorOS 17 test build to the user whose Maps navigation crashes (same ADSP crash) | Planned |
+| Random reboot: rotating the screen while pulling down the shade (blurred, then green screen, then reboot). Subsystem restart is on now, so a DSP crash no longer reboots; ramoops doesn't help (the bootloader clears it) | Investigating |
 | LHDCv5: AOSP encoder and the QTI Bluetooth HAL path are there, needs a test with LHDC headphones | To test |
 | Check whether the camera blobs need the `libtinyxml2-v36` fixups on macan (the camera worked without them) | To check |
 | `CameraHWConfiguration`: test with face detection (`fdSupport`) enabled | Low priority |
-| Set the panel seed for each color mode (as chandu078 did for infiniti) | Planned |
-| Widevine provisioning 4.0 prop for non-CN variants (decommonized in sm8850-common, infiniti `b0c62bc`) | Planned |
-| Regional key attestation props (`ro.product.*_for_attestation`, infiniti `8d61df1`) | Planned |
-| Relocate `media_codecs_dolby_vision.xml` to vendor so it is loaded (infiniti `b037b15`) | Planned |
-| eSIM switcher: use the subsys_radio compat interface like the common tree (infiniti `8853588`) | Planned |
 | Brighter doze level (infiniti `3dc4e0f`) | Planned |
 | `sdm_display_resolution_extn.xml` in vendor for the OSS HWC (infiniti `fdacbba`) | Planned |
-| Allow Wi-Fi scans in ULL mode for Android Auto and Nearby Share (infiniti `ccd6738`) | Planned |
 | Aperture logical zoom presets (infiniti `8169b82`) | Planned |
-| High touch polling rate: the common tree uses REPORT_RATE_NODE but macan keeps the default value 1; find the 15R value (infiniti uses 14 for 320 Hz, `0f1a45e`) | Planned |
-| Drop `DISABLE_DEPS` from `camx.provider-impl.so` and `offlinecamera-service-impl.so` with proper fixups, like infiniti | Planned |
-| Update the blob source header (still says CPH2767 16.0.10.500) and the build fingerprint (CPH2767IN, older OOS 16) to the CPH2769 16.0.10.600 firmware actually used | Planned |
-| Offline camera HAL manifest version (infiniti `5ce28e5`) | Planned |
 | NFC overlay (infiniti `a802f0b`): compare with stock | Planned |
-| Recovery: QTI minui backend and xxhdpi density (infiniti `3971f92`, `3aafdb0`) | Low priority |
 | Status bar, cutout and rounded corners from stock (infiniti `fa45b88`, `122174c`, `49f3fce`, `d929c5c`) | Low priority |
-| `power_profile.xml` lists CPU frequencies above what the 15R reaches | Low priority |
-| VoLTE / VoWiFi (IMS) registration | To test |
-| `mixer_paths.xml` location for the OSS audio HAL (infiniti `ef765e1`) and `dcp.img` firmware (infiniti `815aa3b`) | To check |
+| Battery saver: CPU limits don't change (checked); check GPU and cpusets | Low priority |
 | zram: try lz4 instead of the kernel default lzo-rle (would be a sm8850-common change) | Low priority |
 | Audio spatializer (`libOplusSpatializerAidl`, `liboplus_audiox`, `odm/etc/spatializer`): needs a blob patch and audio config changes like infiniti | Later |
 | Camera libs infiniti ships (`libdscaalgo`, `libPDParamParser`, `aiboost` SR): add only if the camera needs them | Later |
@@ -189,6 +242,7 @@ Tips:
 - [LuK1337](https://github.com/LuK1337) for the cnss2 MAC fixes ported to
   icnss2
 - hekomat (XDA) for finding and testing the smem-mailbox fix
+- The XDA testers of the ColorOS 17 test build
 - alonl (XDA) for tracking down the missing camera OEM layer
 - [LineageOS](https://lineageos.org)
 - [TheMuppets](https://github.com/TheMuppets) for the common vendor blobs
