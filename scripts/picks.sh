@@ -8,6 +8,5 @@ source build/envsetup.sh
 repopick 507927 518815 509163 509164 518814
 # Aperture: slow motion (testing on macan)
 repopick 512479 512054 512330
-# Local patches not on Gerrit yet
-patches="$(dirname "$(readlink -f "$0")")/../patches"
-git -C hardware/oplus am -3 "$patches"/hardware_oplus/*.patch
+# hardware/oplus: FusionLight waits for the sensor feature HAL
+repopick 522653

@@ -87,13 +87,8 @@ Picked by [`scripts/picks.sh`](scripts/picks.sh) until they are merged:
 | [518814](https://review.lineageos.org/c/LineageOS/android_lineage-sdk/+/518814) | lineage-sdk | Catch UnsupportedOperationException from LiveDisplay HAL calls instead of crashing. |
 | [507927](https://review.lineageos.org/c/LineageOS/android_kernel_oneplus_sm8850-devicetrees/+/507927) | sm8850-devicetrees | ramoops console, for logs after a kernel panic. Abandoned upstream, debug aid only. |
 | [512479](https://review.lineageos.org/c/LineageOS/android_packages_apps_Aperture/+/512479), [512054](https://review.lineageos.org/c/LineageOS/android_packages_apps_Aperture/+/512054), [512330](https://review.lineageos.org/c/LineageOS/android_packages_apps_Aperture/+/512330) | Aperture | Slow motion video. macan advertises 4K 120 fps and FHD/720p 240 fps in constrained high speed sessions. Testing. |
+| [522653](https://review.lineageos.org/c/LineageOS/android_hardware_oplus/+/522653) | hardware/oplus | FusionLight waits for the sensor feature HAL. `ISensorFeature` is a lazy HAL that exits without clients, and FusionLight looked it up with `checkService`, so it often ran with unit calibration and auto brightness looped in dim light. |
 
-Local patches in [`patches/`](patches), applied by the same script until
-they are on Gerrit:
-
-| Patch | Repo | Why |
-|---|---|---|
-| `sensors: fusionlight: Wait for the sensor feature HAL` | hardware/oplus | `ISensorFeature` is a lazy HAL that exits without clients, and FusionLight looked it up with `checkService`, so it often ran with unit calibration. |
 
 ## Repos
 
@@ -103,7 +98,7 @@ What the build actually uses comes from [`macan.xml`](macan.xml) and
 | Repo | Used | Notes |
 |---|---|---|
 | [cfernande1408/android_device_oneplus_macan](https://github.com/cfernande1408/android_device_oneplus_macan) (`lineage-24.0-oss`) | Yes | Device tree. |
-| LineageOS sm8850-common, hardware/oplus, kernel, devicetrees and modules (`lineage-24.0`) | Yes | Plus the Gerrit picks and local patches listed above. |
+| LineageOS sm8850-common, hardware/oplus, kernel, devicetrees and modules (`lineage-24.0`) | Yes | Plus the Gerrit picks listed above. |
 | TheMuppets sm8850-common vendor | Yes | Common blobs. |
 | [cfernande1408/proprietary_vendor_oneplus_macan](https://github.com/cfernande1408/proprietary_vendor_oneplus_macan) | No | Dropped from the manifest in October; macan blobs are extracted from the stock OTA. Outdated. |
 | [cfernande1408/android_kernel_oneplus_sm8850-devicetrees](https://github.com/cfernande1408/android_kernel_oneplus_sm8850-devicetrees) (`lineage-24.0-macan`) | No | Where the ramoops and smem-mailbox fixes were first tested. smem-mailbox now comes from Gerrit 518815; ramoops was dropped. |
@@ -186,9 +181,10 @@ Tips:
 
 - Hotspot can be intermittent.
 - Auto brightness can go up and down in a loop in dim light when USB is
-  not connected. FusionLight often ran without the factory calibration
-  (see the hardware/oplus patch above), so it subtracted more screen
-  leakage than there is as brightness rises. Testing the fix.
+  not connected. FusionLight often ran without the factory calibration,
+  so it subtracted more screen leakage than there is as brightness
+  rises. Fixed by Gerrit 522653 (in this build): calibration now loads
+  at boot and after a sensors HAL restart. Confirming in dim light.
 - Mobile data can drop for a few seconds when switching between 5G SA and
   LTE.
 - Random reboot (green screen) seen once while rotating the screen with
@@ -198,8 +194,10 @@ Tips:
 
 | Item | Status |
 |---|---|
-| **Test on the build with the new commits**: color mode seed (Pro 101, Natural 102, Saturated 100), bank card over NFC, step count, eSIM switcher, touch rate (~320 Hz with the setting on), no `audio_route: Failed` from MCS, camera (all lenses, GCam 2x zoom, video), offline camera service | To test |
-| FusionLight: check `getSensorCalibrationData returned` at boot and after restarting the sensors HAL, and that auto brightness no longer loops in dim light; then send the hardware/oplus patch to Gerrit and tell LuK1337 | To test |
+| Checked on the 20261217 build: color mode seed (Natural 102, Pro 101, Saturated 100), touch rate 355 Hz with the setting on, MCS mixer paths load, NFC config, step sensor, offline camera service v3, no ADSP crash | Done |
+| Still to test on the 20261217 build: bank card over NFC, eSIM switcher, camera (all lenses, GCam 2x zoom, video) | To test |
+| FusionLight: calibration loads at boot and after a sensors HAL restart; confirm auto brightness no longer loops in dim light and follow up on Gerrit [522653](https://review.lineageos.org/c/LineageOS/android_hardware_oplus/+/522653) | To test |
+| Spatial audio: OnePlus spatializer effect, tuning files and mix port from stock (ports of infiniti). Applied for the next build; check that the effect loads and test headphones and multichannel video on the speaker | Next build |
 | Test GCam 2x zoom, all lenses in Aperture, face detection focus and AOD on the current build | To test |
 | Test the Aperture slow motion chain on macan (Gerrit [512479](https://review.lineageos.org/c/LineageOS/android_packages_apps_Aperture/+/512479), [512054](https://review.lineageos.org/c/LineageOS/android_packages_apps_Aperture/+/512054), [512330](https://review.lineageos.org/c/LineageOS/android_packages_apps_Aperture/+/512330)): 4K 120 fps and FHD/720p 240 fps, plus regular photo, video and lens switching, then report on Gerrit | To test |
 | eSIM: check whether the eUICC supports multiple enabled profiles before declaring `android.hardware.telephony.euicc.mep` | To check |
