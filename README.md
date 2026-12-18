@@ -31,7 +31,7 @@ Device tree ([`lineage-24.0-oss`](https://github.com/cfernande1408/android_devic
 | `macan: Raise SurfaceFlinger idle timer` | 80 → 500 ms. Fixes screen flicker while typing (60/120 Hz switching). |
 | `macan: Reboot on kernel panic` | `qcom_dload_mode.download_mode=0`: reboot instead of hanging in crash dump mode. |
 | `macan: Drop SenseTime lib from Live Photo blobs` | Match infiniti. |
-| `macan: Don't auto-upgrade hotspot to bridged` | Match stock. Only applies when restoring a hotspot backup, so it does not fix the intermittent hotspot (see Known issues). |
+| `macan: Don't auto-upgrade hotspot to bridged` | Match stock. Only applies when restoring a hotspot backup. |
 | `macan: Ship face unlock TA firmware` | Without the `uff_face` trusted app the face HAL never starts. Match infiniti. |
 | `macan: Enable vibration intensity levels` | Three intensity levels in Settings, like stock. |
 | `macan: Ship haptics RAM firmware` | Waveforms the Awinic driver loads into the haptics chip at boot. |
@@ -179,7 +179,6 @@ Tips:
 
 ## Known issues
 
-- Hotspot can be intermittent.
 - Auto brightness can go up and down in a loop in dim light when USB is
   not connected. FusionLight often ran without the factory calibration,
   so it subtracted more screen leakage than there is as brightness
@@ -187,8 +186,6 @@ Tips:
   at boot and after a sensors HAL restart. Confirming in dim light.
 - Mobile data can drop for a few seconds when switching between 5G SA and
   LTE.
-- Random reboot (green screen) seen once while rotating the screen with
-  the shade pulled down. Cause unknown.
 
 ## TODO
 
@@ -217,7 +214,6 @@ Tips:
 | GPS: check dual frequency (L5/E5), XTRA downloads and time to first fix | To check |
 | Gerrit: propose `persist.vendor.ssr.restart_level=ALL_ENABLE` for sm8850-common (ask LuK1337 first) | Planned |
 | XDA: send the ColorOS 17 test build to the user whose Maps navigation crashes (same ADSP crash) | Planned |
-| Random reboot: rotating the screen while pulling down the shade (blurred, then green screen, then reboot). Subsystem restart is on now, so a DSP crash no longer reboots; ramoops doesn't help (the bootloader clears it) | Investigating |
 | LHDCv5: AOSP encoder and the QTI Bluetooth HAL path are there, needs a test with LHDC headphones | To test |
 | Check whether the camera blobs need the `libtinyxml2-v36` fixups on macan (the camera worked without them) | To check |
 | `CameraHWConfiguration`: test with face detection (`fdSupport`) enabled | Low priority |
