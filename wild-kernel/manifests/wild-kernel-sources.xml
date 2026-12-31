@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remote name="wild-aosp" fetch="https://android.googlesource.com/" />
+  <remote name="wild-github" fetch="https://github.com/" />
+  <remote name="wild-gitlab" fetch="https://gitlab.com/" />
+
+  <remove-project name="kernel/common" />
+  <project name="kernel/common" path="kernel/platform/kernel-6.12/common" remote="wild-aosp" revision="215f632699682bd14b728cb2e20a57e5c7dc66bb" />
+  <project name="WildKernels/OnePlus_KernelSU_SUSFS" path="sources/wild-kernels" remote="wild-github" revision="89e90d1cd43cc5c6e7f4314e17d6c61c0f4b06b8" />
+  <project name="WildKernels/kernel_patches" path="sources/kernel_patches" remote="wild-github" revision="8a39172af1c1f96d93f41c865cd0ff1ab7e762f2" />
+  <project name="KernelSU-Next/KernelSU-Next" path="kernel/platform/kernel-6.12/KernelSU-Next" remote="wild-github" revision="5fcb1bab1b4240f76cc6a76b7402d3bcce43f1f6" />
+  <project name="simonpunk/susfs4ksu" path="sources/susfs" remote="wild-gitlab" revision="645cbae074d0c2d13490af771ec35326e399e816" />
+  <project name="WildKernels/AnyKernel3" path="sources/AnyKernel3" remote="wild-github" revision="0b46673ae91aee8d60bd6ee257b4d56d3f6a0114" />
+  <project name="vc-teahouse/Baseband-guard" path="sources/baseband-guard" remote="wild-github" revision="48d9fdea643bcb41d204541400e9d8656b97a54f" />
+</manifest>

@@ -1,0 +1,9 @@
+diff --git a/arch/arm64/lib/clear_page.S b/arch/arm64/lib/clear_page.S
+--- a/arch/arm64/lib/clear_page.S
++++ b/arch/arm64/lib/clear_page.S
+@@ -14,4 +14,5 @@
+  * Parameters:
+  *	x0 - dest
+  */
++	.p2align 4
+ SYM_FUNC_START(__pi_clear_page)

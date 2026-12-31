@@ -1,0 +1,33 @@
+diff --git a/kernel/sched/cpufreq_schedutil.c b/kernel/sched/cpufreq_schedutil.c
+--- a/kernel/sched/cpufreq_schedutil.c
++++ b/kernel/sched/cpufreq_schedutil.c
+@@ -105,4 +105,8 @@
+-	delta_ns = time - sg_policy->last_freq_update_time;
+-
+-	return delta_ns >= sg_policy->freq_update_delay_ns;
++	if (arch_scale_freq_invariant())
++		return true;
++
++	if (sg_policy->work_in_progress)
++		return true;
++
++	return !sugov_should_rate_limit(sg_policy, time);
+ }
+@@ -123,7 +127,11 @@
+-		if (sg_policy->next_freq == next_freq &&
+-		    !cpufreq_driver_test_flags(CPUFREQ_NEED_UPDATE_LIMITS))
+-			return false;
+-	} else if (sg_policy->next_freq == next_freq) {
+-		return false;
+-	}
++		if (cpufreq_driver_test_flags(CPUFREQ_NEED_UPDATE_LIMITS))
++			goto must_update;
++	}
++
++	if (next_freq == sg_policy->next_freq ||
++	    (next_freq < sg_policy->next_freq &&
++	     sugov_should_rate_limit(sg_policy, time)))
++		return false;
++
++must_update:
+ 	sg_policy->next_freq = next_freq;
